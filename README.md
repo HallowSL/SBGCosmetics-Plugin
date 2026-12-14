@@ -98,7 +98,3 @@ CosmeticsAPI.CosmeticRegistered += c => …;
 ```
 
 See [`Examples/`](Examples) for an example hat manifest and an example costume manifest.
-
-## Credits
-
-Made by **[HallowSL](https://github.com/HallowSL)**.
