@@ -106,6 +106,8 @@ namespace SBGCosmetics.API
         /// <summary>Toon only: cut out pixels whose main-texture alpha is below <see cref="AlphaCutoff"/> (decals, eyes, leaves). Null = from the source material.</summary>
         [JsonProperty("alphaCutout")] public bool? AlphaCutout;
         [JsonProperty("alphaCutoff")] public float AlphaCutoff = 0.5f;
+        /// <summary>Toon only: multiplies the glow colour (emissive map). 1 = as painted.</summary>
+        [JsonProperty("emissionStrength")] public float EmissionStrength = 1f;
     }
 
     public class CostumeManifest

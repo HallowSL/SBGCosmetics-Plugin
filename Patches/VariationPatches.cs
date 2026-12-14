@@ -56,9 +56,19 @@ namespace SBGCosmetics.Patches
 
                 // the game just set _EmissiveColor to the variation's Emissive (black when none): keep the material's own glow then
                 var variation = VariationOf(__args);
-                if (variation != null && variation.emissiveColor.maxColorComponent < 0.01f && __0.HasProperty("_EmissiveColor")
-                    && ShaderFixer.BaseEmissive.TryGetValue(BaseName(__0.name), out var glow) && glow.maxColorComponent >= 0.01f)
-                    __0.SetColor("_EmissiveColor", glow);
+                if (variation != null && __0.HasProperty("_EmissiveColor"))
+                {
+                    string mat = BaseName(__0.name);
+                    if (variation.emissiveColor.maxColorComponent < 0.01f)
+                    {
+                        if (ShaderFixer.BaseEmissive.TryGetValue(mat, out var glow) && glow.maxColorComponent >= 0.01f) __0.SetColor("_EmissiveColor", glow);
+                    }
+                    else if (ShaderFixer.EmissionStrength.TryGetValue(mat, out var k) && !Mathf.Approximately(k, 1f))
+                    {
+                        var e = variation.emissiveColor;
+                        __0.SetColor("_EmissiveColor", new Color(e.r * k, e.g * k, e.b * k, 1f));
+                    }
+                }
 
                 string source = BaseName(__0.name);
                 foreach (var r in go.GetComponentsInChildren<Renderer>(true))

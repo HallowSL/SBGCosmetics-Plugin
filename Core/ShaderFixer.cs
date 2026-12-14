@@ -25,6 +25,8 @@ namespace SBGCosmetics.Core
         private static readonly string[] NormalTex = { "_NormalMap", "_BumpMap" };
         /// <summary>Each custom toon material's own glow colour, by material name: variations without an Emissive colour keep it.</summary>
         internal static readonly Dictionary<string, Color> BaseEmissive = new Dictionary<string, Color>();
+        /// <summary>Each custom toon material's Emission Strength, by material name: also applied to variation Emissive colours.</summary>
+        internal static readonly Dictionary<string, float> EmissionStrength = new Dictionary<string, float>();
 
         internal static string BaseName(string n)
         {
@@ -79,7 +81,7 @@ namespace SBGCosmetics.Core
                     return true;
                 case "toon":
                     if (GameRigCache.ToonTemplate == null) return false; // retried once a player rig was seen
-                    ToToon(m, row != null && row.SkinTint, row?.AlphaCutout, row?.AlphaCutoff ?? 0.5f);
+                    ToToon(m, row != null && row.SkinTint, row?.AlphaCutout, row?.AlphaCutoff ?? 0.5f, row?.EmissionStrength ?? 1f);
                     return true;
                 case "lit":
                     return Rebind(m, LitShaderName);
@@ -99,7 +101,7 @@ namespace SBGCosmetics.Core
         }
 
         /// <summary>Copies the game's toon settings, then puts the cosmetic's own textures and colours back.</summary>
-        private static void ToToon(Material m, bool skinTint, bool? cutoutOverride = null, float cutoffOverride = 0.5f)
+        private static void ToToon(Material m, bool skinTint, bool? cutoutOverride = null, float cutoffOverride = 0.5f, float emissionStrength = 1f)
         {
             var main = FirstTex(m, MainTex);
             var normal = FirstTex(m, NormalTex);
@@ -135,7 +137,9 @@ namespace SBGCosmetics.Core
             // The game's toon shader glows with _EmissiveColor (that's what its own variation code sets); _Emissive_Color is
             // an unused leftover. A map without a colour glows as painted.
             if (emissive != null && emissiveColor.maxColorComponent < 0.01f) emissiveColor = Color.white;
-            emissiveColor.a = 1f;
+            float strength = Mathf.Max(0f, emissionStrength);
+            emissiveColor = new Color(emissiveColor.r * strength, emissiveColor.g * strength, emissiveColor.b * strength, 1f);
+            EmissionStrength[BaseName(m.name)] = strength;
             SetColor(m, "_EmissiveColor", emissiveColor);
             SetColor(m, "_Emissive_Color", emissiveColor);
             BaseEmissive[BaseName(m.name)] = emissiveColor;
