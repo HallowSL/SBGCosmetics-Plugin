@@ -61,12 +61,18 @@ namespace SBGCosmetics.Patches
                     string mat = BaseName(__0.name);
                     if (variation.emissiveColor.maxColorComponent < 0.01f)
                     {
-                        if (ShaderFixer.BaseEmissive.TryGetValue(mat, out var glow) && glow.maxColorComponent >= 0.01f) __0.SetColor("_EmissiveColor", glow);
+                        bool glows = ShaderFixer.BaseEmissive.TryGetValue(mat, out var glow) && glow.maxColorComponent >= 0.01f;
+                        if (glows) __0.SetColor("_EmissiveColor", glow);
+                        ShaderFixer.SetEmission(__0, glows);
                     }
-                    else if (ShaderFixer.EmissionStrength.TryGetValue(mat, out var k) && !Mathf.Approximately(k, 1f))
+                    else
                     {
-                        var e = variation.emissiveColor;
-                        __0.SetColor("_EmissiveColor", new Color(e.r * k, e.g * k, e.b * k, 1f));
+                        if (ShaderFixer.EmissionStrength.TryGetValue(mat, out var k) && !Mathf.Approximately(k, 1f))
+                        {
+                            var e = variation.emissiveColor;
+                            __0.SetColor("_EmissiveColor", new Color(e.r * k, e.g * k, e.b * k, 1f));
+                        }
+                        ShaderFixer.SetEmission(__0, true);
                     }
                 }
 

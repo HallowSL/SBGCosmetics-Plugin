@@ -28,6 +28,13 @@ namespace SBGCosmetics.Core
         /// <summary>Each custom toon material's Emission Strength, by material name: also applied to variation Emissive colours.</summary>
         internal static readonly Dictionary<string, float> EmissionStrength = new Dictionary<string, float>();
 
+        /// <summary>The game's toon shader skips emission entirely unless its Emissive Enable toggle (and keyword) is on.</summary>
+        internal static void SetEmission(Material m, bool on)
+        {
+            if (m.HasProperty("_EmissiveEnable")) m.SetFloat("_EmissiveEnable", on ? 1f : 0f);
+            if (on) m.EnableKeyword("_EMISSIVEENABLE_ON"); else m.DisableKeyword("_EMISSIVEENABLE_ON");
+        }
+
         internal static string BaseName(string n)
         {
             if (string.IsNullOrEmpty(n)) return "";
@@ -130,7 +137,8 @@ namespace SBGCosmetics.Core
             m.SetTextureOffset("_MainTex", mainOffset);
             if (normal != null) Set(m, "_NormalMap", normal);
             else if (m.HasProperty("_NormalMap")) m.SetTexture("_NormalMap", null);
-            Set(m, "_EmissiveTex", emissive != null ? emissive : Texture2D.blackTexture);
+            // no map: white, so an Emissive colour (material or variation) glows evenly
+            Set(m, "_EmissiveTex", emissive != null ? emissive : Texture2D.whiteTexture);
             if (m.HasProperty("_EmissiveAdditionTex")) m.SetTexture("_EmissiveAdditionTex", Texture2D.blackTexture);
             SetColor(m, "_BaseColor", color);
             SetColor(m, "_Color", color);
@@ -143,6 +151,7 @@ namespace SBGCosmetics.Core
             SetColor(m, "_EmissiveColor", emissiveColor);
             SetColor(m, "_Emissive_Color", emissiveColor);
             BaseEmissive[BaseName(m.name)] = emissiveColor;
+            SetEmission(m, emissiveColor.maxColorComponent >= 0.01f);
             if (hadShade) { SetColor(m, "_1st_ShadeColor", shade1); SetColor(m, "_2nd_ShadeColor", shade2); }
 
             if (skinTint)
