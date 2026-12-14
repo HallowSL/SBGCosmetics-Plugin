@@ -33,7 +33,7 @@ namespace SBGCosmetics.Patches
         private static readonly MethodInfo UpdateButtons = AccessTools.Method(MenuType, "UpdateCosmeticsButtons");
 
         private static readonly Color FavOn = new Color(1f, 0.82f, 0.2f, 1f);
-        private static readonly Color FavOff = new Color(1f, 1f, 1f, 0.35f);
+        private static readonly Color FavOff = new Color(1f, 1f, 1f, 1f);
 
         private static PlayerCustomizationMenu _menu;
         private static GameObject _tileRandom, _tileFav, _dotRandom, _dotFav;
@@ -76,6 +76,9 @@ namespace SBGCosmetics.Patches
             }
         }
 
+        private static readonly Color StarOutline = new Color(0.36f, 0.22f, 0.12f, 1f);
+
+        /// <summary>A star with a dark outline (readable on the menu's light tiles). Returns the fill image; its parent object is the clickable star.</summary>
         private static Image MakeStar(Transform parent, string name, float size, Vector2 corner, Vector2 offset, bool clickable)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Image));
@@ -84,13 +87,26 @@ namespace SBGCosmetics.Patches
             rt.anchorMin = rt.anchorMax = rt.pivot = corner;
             rt.sizeDelta = new Vector2(size, size);
             rt.anchoredPosition = offset;
-            var img = go.GetComponent<Image>();
-            img.sprite = GeneratedIcons.Star;
-            img.preserveAspect = true;
-            img.raycastTarget = clickable;
+            var hit = go.GetComponent<Image>();
+            hit.color = new Color(0f, 0f, 0f, 0f); // invisible, just the click area
+            hit.raycastTarget = clickable;
             if (clickable) go.AddComponent<Button>().transition = Selectable.Transition.None;
+
+            Image Layer(string n, float inset, Color c)
+            {
+                var l = new GameObject(n, typeof(RectTransform), typeof(Image));
+                l.transform.SetParent(go.transform, false);
+                var lr = (RectTransform)l.transform;
+                lr.anchorMin = Vector2.zero; lr.anchorMax = Vector2.one;
+                lr.offsetMin = new Vector2(inset, inset); lr.offsetMax = new Vector2(-inset, -inset);
+                var img = l.GetComponent<Image>();
+                img.sprite = GeneratedIcons.Star; img.preserveAspect = true; img.raycastTarget = false; img.color = c;
+                return img;
+            }
+            Layer("Outline", 0f, StarOutline);
+            var fill = Layer("Fill", size * 0.12f, Color.white);
             go.transform.SetAsLastSibling();
-            return img;
+            return fill;
         }
 
         // ------------------------------------------------------------------------------------------ cosmetic tiles
@@ -104,7 +120,7 @@ namespace SBGCosmetics.Patches
             if (b.buy != null) b.buy.gameObject.SetActive(false);
             if (b.fallbackText != null) b.fallbackText.gameObject.SetActive(false);
             if (b.unlockedHighlight != null) b.unlockedHighlight.SetActive(false);
-            if (b.icon != null) { b.icon.sprite = GeneratedIcons.Dice; b.icon.color = Color.white; b.icon.preserveAspect = true; b.icon.gameObject.SetActive(true); }
+            if (b.icon != null) { b.icon.sprite = GeneratedIcons.Dice; b.icon.color = StarOutline; b.icon.preserveAspect = true; b.icon.gameObject.SetActive(true); }
             if (b.select != null)
             {
                 if (b.select.image != null && menu.defaultButtonBackground != null) b.select.image.sprite = menu.defaultButtonBackground;
@@ -121,8 +137,8 @@ namespace SBGCosmetics.Patches
             }
             if (mode == RandomMode.Favorites)
             {
-                var star = MakeStar(b.icon != null ? b.icon.transform.parent : go.transform, "SBG Random Star", 34f, new Vector2(1f, 1f), new Vector2(-6f, -6f), false);
-                star.color = FavOn;
+                var corner = b.select != null ? b.select.transform : go.transform;
+                MakeStar(corner, "SBG Random Star", 40f, new Vector2(1f, 1f), new Vector2(-6f, -6f), false).color = FavOn;
             }
             TileHighlights[go] = b.highlight;
             if (b.highlight != null) b.highlight.SetActive(false);
@@ -187,14 +203,16 @@ namespace SBGCosmetics.Patches
             if (s != null) s.gameObject.SetActive(on);
         }
 
-        private static void BindStar(Transform parent, RandomSlot slot, string key, float size = 26f, float inset = 4f)
+        private static void BindStar(Transform parent, RandomSlot slot, string key, float size = 34f, float inset = 5f)
         {
             var t = parent.Find("SBG Favorite Star");
-            var img = t != null ? t.GetComponent<Image>() : MakeStar(parent, "SBG Favorite Star", size, new Vector2(1f, 1f), new Vector2(-inset, -inset), true);
-            img.gameObject.SetActive(!string.IsNullOrEmpty(key));
-            img.transform.SetAsLastSibling();
+            var img = t != null ? t.Find("Fill")?.GetComponent<Image>() : MakeStar(parent, "SBG Favorite Star", size, new Vector2(1f, 1f), new Vector2(-inset, -inset), true);
+            if (img == null) return;
+            var star = img.transform.parent;
+            star.gameObject.SetActive(!string.IsNullOrEmpty(key));
+            star.SetAsLastSibling();
             img.color = RandomLoadouts.IsFavorite(slot, key) ? FavOn : FavOff;
-            var btn = img.GetComponent<Button>();
+            var btn = star.GetComponent<Button>();
             btn.onClick.RemoveAllListeners();
             btn.onClick.AddListener(() => img.color = RandomLoadouts.ToggleFavorite(slot, key) ? FavOn : FavOff);
         }
@@ -267,7 +285,7 @@ namespace SBGCosmetics.Patches
             var row = first.transform.parent;
 
             for (int i = 0; i < menu.skinColorButtons.Count; i++)
-                if (menu.skinColorButtons[i] != null) BindStar(menu.skinColorButtons[i].transform, RandomSlot.Skin, i.ToString(), 16f, -4f);
+                if (menu.skinColorButtons[i] != null) BindStar(menu.skinColorButtons[i].transform, RandomSlot.Skin, i.ToString(), 20f, -5f);
 
             if (_dotRandom == null) _dotRandom = MakeDot(menu, row, RandomMode.Random);
             if (_dotFav == null) _dotFav = MakeDot(menu, row, RandomMode.Favorites);
@@ -302,7 +320,7 @@ namespace SBGCosmetics.Patches
             var di = dice.GetComponent<Image>();
             di.sprite = GeneratedIcons.Dice; di.color = new Color(0.25f, 0.25f, 0.3f, 1f); di.preserveAspect = true; di.raycastTarget = false;
             if (mode == RandomMode.Favorites)
-                MakeStar(go.transform, "SBG Random Star", 18f, new Vector2(1f, 1f), new Vector2(4f, 4f), false).color = FavOn;
+                MakeStar(go.transform, "SBG Random Star", 22f, new Vector2(1f, 1f), new Vector2(5f, 5f), false).color = FavOn;
             try
             {
                 menu.tooltip?.RegisterTooltip((RectTransform)go.transform, mode == RandomMode.Favorites ? "Random Favorite" : "Random",
