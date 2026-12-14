@@ -71,6 +71,15 @@ A costume is a Humanoid model (Mixamo, VRoid/VRM, any rig Unity imports as Human
   - Each spawned costume gets its own material copies, so players with different swatches don't affect each other.
 - **If a costume fails to load** (no Humanoid avatar, an exception), the golfer gets their default body back instead of going invisible.
 
+### Random and favorites
+
+Golf balls, clubs, costumes and skin colours get two extra choices in the customization menu, right after **None** (for skin colours, two extra dots after the colours):
+
+- **Random** (die): a random owned item, re-rolled every hole during a match.
+- **Random Favorite** (die + star): the same, but only from items you starred. With no favorites yet it picks from everything.
+
+Every tile and skin dot has a **star** in its corner: click it to add or remove a favorite. Choices are saved per loadout (team + loadout number) in `BepInEx/config/SBGCosmetics_Random.json`. Picking a normal tile turns Random off again. Rerolls go through the game's own equip path, so other players see the new pick.
+
 ### Config (`BepInEx/config/com.hallow.sbgcosmetics.cfg`)
 
 | Key | Default | |

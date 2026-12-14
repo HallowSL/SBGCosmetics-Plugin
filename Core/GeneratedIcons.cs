@@ -10,6 +10,73 @@ namespace SBGCosmetics.Core
         /// <summary>White full-body silhouette on transparent; UI Image colour tints it like the game's other tab icons.</summary>
         public static Sprite Costume => _costume != null ? _costume : (_costume = MakeCostume());
 
+        private static Sprite _star, _dice;
+
+        /// <summary>White five-point star (favorites).</summary>
+        public static Sprite Star => _star != null ? _star : (_star = Make("SBG_Star", 64, InsideStar));
+
+        /// <summary>White die with pips cut out (random picks).</summary>
+        public static Sprite Dice => _dice != null ? _dice : (_dice = Make("SBG_Dice", 128, InsideDice));
+
+        private static Sprite Make(string name, int n, System.Func<float, float, bool> inside)
+        {
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { name = name, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color32[n * n];
+            for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                int hits = 0;
+                for (int sy = 0; sy < 4; sy++)
+                for (int sx = 0; sx < 4; sx++)
+                    if (inside((x + (sx + 0.5f) / 4f) / n, 1f - (y + (sy + 0.5f) / 4f) / n)) hits++;
+                px[y * n + x] = new Color32(255, 255, 255, (byte)(hits * 255 / 16));
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            var sp = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f);
+            sp.name = name;
+            sp.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            return sp;
+        }
+
+        private static readonly Vector2[] StarPts = BuildStar();
+        private static Vector2[] BuildStar()
+        {
+            var p = new Vector2[10];
+            for (int i = 0; i < 10; i++)
+            {
+                float a = Mathf.PI / 2f + i * Mathf.PI / 5f;
+                float r = i % 2 == 0 ? 0.48f : 0.2f;
+                p[i] = new Vector2(0.5f + Mathf.Cos(a) * r, 0.53f - Mathf.Sin(a) * r);
+            }
+            return p;
+        }
+
+        private static bool InsideStar(float u, float v)
+        {
+            bool inside = false;
+            for (int i = 0, j = StarPts.Length - 1; i < StarPts.Length; j = i++)
+            {
+                var a = StarPts[i]; var b = StarPts[j];
+                if ((a.y > v) != (b.y > v) && u < (b.x - a.x) * (v - a.y) / (b.y - a.y) + a.x) inside = !inside;
+            }
+            return inside;
+        }
+
+        private static bool InsideDice(float u, float v)
+        {
+            // rounded square
+            float x = Mathf.Abs(u - 0.5f), y = Mathf.Abs(v - 0.5f);
+            const float half = 0.4f, round = 0.1f;
+            float qx = Mathf.Max(x - (half - round), 0f), qy = Mathf.Max(y - (half - round), 0f);
+            if (qx * qx + qy * qy > round * round) return false;
+            // five pips cut out
+            foreach (var c in new[] { new Vector2(0.5f, 0.5f), new Vector2(0.3f, 0.3f), new Vector2(0.7f, 0.7f), new Vector2(0.3f, 0.7f), new Vector2(0.7f, 0.3f) })
+                if (Circle(u - c.x, v - c.y, 0.075f)) return false;
+            return true;
+        }
+
         private static Sprite MakeCostume()
         {
             const int n = 128;

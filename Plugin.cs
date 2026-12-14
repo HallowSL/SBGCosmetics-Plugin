@@ -73,6 +73,7 @@ namespace SBGCosmetics
 
             AddressablesBridge.Install();
             CostumeSystem.Install();
+            RandomLoadouts.Install();
             if (CfgDumpGameData.Value) Log.LogInfo("DumpGameData is on: dumping to " + GameDataDumper.Folder);
         }
     }
