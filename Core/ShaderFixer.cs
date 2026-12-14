@@ -23,6 +23,16 @@ namespace SBGCosmetics.Core
         // property names used by the toon shader and by URP/Lit
         private static readonly string[] MainTex = { "_MainTex", "_BaseMap", "_BaseColorMap" };
         private static readonly string[] NormalTex = { "_NormalMap", "_BumpMap" };
+        /// <summary>Each custom toon material's own glow colour, by material name: variations without an Emissive colour keep it.</summary>
+        internal static readonly Dictionary<string, Color> BaseEmissive = new Dictionary<string, Color>();
+
+        internal static string BaseName(string n)
+        {
+            if (string.IsNullOrEmpty(n)) return "";
+            while (n.EndsWith(" (Instance)")) n = n.Substring(0, n.Length - " (Instance)".Length);
+            return n;
+        }
+
         private static readonly string[] EmissiveTex = { "_EmissiveTex", "_EmissionMap" };
         private static readonly string[] BaseColor = { "_BaseColor", "_Color" };
         private static readonly string[] EmissiveColor = { "_Emissive_Color", "_EmissionColor", "_EmissiveColor" };
@@ -122,7 +132,13 @@ namespace SBGCosmetics.Core
             if (m.HasProperty("_EmissiveAdditionTex")) m.SetTexture("_EmissiveAdditionTex", Texture2D.blackTexture);
             SetColor(m, "_BaseColor", color);
             SetColor(m, "_Color", color);
+            // The game's toon shader glows with _EmissiveColor (that's what its own variation code sets); _Emissive_Color is
+            // an unused leftover. A map without a colour glows as painted.
+            if (emissive != null && emissiveColor.maxColorComponent < 0.01f) emissiveColor = Color.white;
+            emissiveColor.a = 1f;
+            SetColor(m, "_EmissiveColor", emissiveColor);
             SetColor(m, "_Emissive_Color", emissiveColor);
+            BaseEmissive[BaseName(m.name)] = emissiveColor;
             if (hadShade) { SetColor(m, "_1st_ShadeColor", shade1); SetColor(m, "_2nd_ShadeColor", shade2); }
 
             if (skinTint)
