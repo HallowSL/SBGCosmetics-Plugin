@@ -32,8 +32,11 @@ namespace SBGCosmetics.Costume
         private readonly Dictionary<Renderer, bool> _hidden = new Dictionary<Renderer, bool>();
         private float _nextScan;
 
-        private struct Held
+        private sealed class Held
         {
+            public Vector3 frameLocalPos;    // the anchor's animated local pose this frame, captured before moving it
+            public Quaternion frameLocalRot;
+            public bool captured;
             public Transform tool;
             public Vector3 localPos;
             public Quaternion localRot;
@@ -296,14 +299,22 @@ namespace SBGCosmetics.Costume
             {
                 if (h.tool == null || !_rig.TryGetLink(h.hand, out var gameHand, out var modelHand, out var offset)) continue;
                 if (h.tool.parent == null) continue;
+                // remember the anchor's animated pose this frame (the game animates it per item: the freeze bomb's throw
+                // pose differs from idle), so the restore puts back exactly what the game had, not a stale setup value
+                if (!_heldMoved || !h.captured) // never capture our own moved pose
+                {
+                    h.frameLocalPos = h.tool.localPosition;
+                    h.frameLocalRot = h.tool.localRotation;
+                    h.captured = true;
+                }
                 // Game: the game hand's own rotation (matches the golfer's animation whatever the model's hand bones do);
                 // Hand: the game hand's frame carried by the model hand
                 var frame = h.followHandRotation ? modelHand.rotation * Quaternion.Inverse(offset) : gameHand.rotation;
                 var parentScale = h.tool.parent.lossyScale;
                 // the grip sits further from the wrist on big hands: scale the game's wrist→grip offset by hand size
                 float k = HandScale(h, gameHand, modelHand);
-                h.tool.position = modelHand.position + frame * (Vector3.Scale(h.localPos, parentScale) * k + Vector3.Scale(h.offset, parentScale));
-                h.tool.rotation = frame * h.localRot * h.extra;
+                h.tool.position = modelHand.position + frame * (Vector3.Scale(h.frameLocalPos, parentScale) * k + Vector3.Scale(h.offset, parentScale));
+                h.tool.rotation = frame * h.frameLocalRot * h.extra;
             }
             _heldMoved = true;
         }
@@ -328,9 +339,9 @@ namespace SBGCosmetics.Costume
             if (!_heldMoved) return;
             foreach (var h in _held)
             {
-                if (h.tool == null) continue;
-                h.tool.localPosition = h.localPos;
-                h.tool.localRotation = h.localRot;
+                if (h.tool == null || !h.captured) continue;
+                h.tool.localPosition = h.frameLocalPos;
+                h.tool.localRotation = h.frameLocalRot;
             }
             _heldMoved = false;
         }
