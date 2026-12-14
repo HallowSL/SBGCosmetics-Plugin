@@ -47,6 +47,7 @@ namespace SBGCosmetics.Costume
         private bool _heldMoved;
 
         public bool HasCostume => _instance != null;
+        public bool HeldItemsMoved => _heldMoved;
         public CustomCosmetic Costume => _costume;
         public GameObject Instance => _instance;
 
