@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "id": "yourname.costume_robot",
+  "displayName": "Robot",
+  "description": "Beep boop. A full-body Humanoid costume.",
+  "author": "yourname",
+  "version": "1.0.0",
+  "category": "Costume",
+  "icon": "assets/cosmetics/robot/yourname_costume_robot_icon.png",
+  "prefab": "assets/cosmetics/robot/robot.fbx",
+  "costume": {
+    "mode": "Muscle",
+    "scaleMode": "Hips",
+    "scale": 1.0,
+    "offset": [0, 0, 0],
+    "heldItemsFollowHands": true,
+    "showClub": true,
+    "rightHandRotation": [0, 0, 0],
+    "leftHandRotation": [0, 0, 0]
+  },
+  "materials": [ { "material": "Robot_Body", "shader": "Toon" } ]
+}

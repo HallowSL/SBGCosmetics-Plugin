@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "yourname.hat_tophat",
+  "displayName": "Top Hat",
+  "description": "Very fancy.",
+  "author": "yourname",
+  "version": "1.0.0",
+  "category": "Hat",
+  "icon": "assets/cosmetics/tophat/yourname_hat_tophat_icon.png",
+  "prefab": "assets/cosmetics/tophat/tophat.prefab",
+  "cost": 300,
+  "teams": "Both",
+  "allowedInFreeForAll": true,
+  "modelDisable": ["Hair"],
+  "allowedCosmetics": ["Head", "Face", "Ears", "FaceLower"],
+  "requireSkinColorTint": false,
+  "skinColorTintMaterialIndex": -1,
+  "variations": [
+    { "menuColor": [0.1, 0.1, 0.1, 1], "tint": [1, 1, 1, 1], "emissive": [0, 0, 0, 1], "texture": null, "materialIndex": -1, "teams": "Both", "allowedInFreeForAll": true },
+    { "menuColor": [0.8, 0.1, 0.2, 1], "tint": [1, 1, 1, 1], "emissive": [0, 0, 0, 1], "texture": "assets/cosmetics/tophat/tophat_red.png", "materialIndex": -1, "teams": "Red", "allowedInFreeForAll": true }
+  ],
+  "materials": [ { "material": "TopHat", "shader": "Toon", "skinTint": false } ],
+  "localizedNames": { "fr": "Haut-de-forme" },
+  "localizedDescriptions": { "fr": "Très chic." }
+}

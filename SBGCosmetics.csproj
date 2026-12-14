@@ -1,0 +1,104 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    SBGCosmetics - BepInEx 5 (Mono) custom cosmetics + full-body costumes for Super Battle Golf.
+
+    Build requirements
+      1. Install BepInEx 5 (BepInEx_win_x64_5.4.23.x) into the game folder and start the game once.
+      2. dotnet build -c Release      (override the game path with -p:GameDir="X:\path\to\Super Battle Golf")
+
+    References come straight from the game's Managed folder and BepInEx\core (no NuGet packages needed).
+    The built DLL is copied to <Game>\BepInEx\plugins\SBGCosmetics\ automatically.
+    Release builds also write bin\Thunderstore\<Author>-SBGCosmetics-<Version>.zip.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>SBGCosmetics</AssemblyName>
+    <RootNamespace>SBGCosmetics</RootNamespace>
+    <Version>1.0.0</Version>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+    <DebugType>embedded</DebugType>
+    <DisableImplicitFrameworkReferences>false</DisableImplicitFrameworkReferences>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+
+    <GameDir Condition="'$(GameDir)' == ''">D:\SteamGames\steamapps\common\Super Battle Golf</GameDir>
+    <ManagedDir>$(GameDir)\Super Battle Golf_Data\Managed</ManagedDir>
+    <!-- BepInEx: -p:BepInExDir=..., else the game folder, else a mod-manager profile (Gale / Thunderstore Mod Manager / r2modman).
+         Pick a non-Default profile with -p:ModProfile=Name -->
+    <ModProfile Condition="'$(ModProfile)' == ''">Default</ModProfile>
+    <BepInExDir Condition="'$(BepInExDir)' == '' And Exists('$(GameDir)\BepInEx\core\BepInEx.dll')">$(GameDir)\BepInEx</BepInExDir>
+    <BepInExDir Condition="'$(BepInExDir)' == '' And Exists('D:\Gale\super-battle-golf\profiles\$(ModProfile)\BepInEx\core\BepInEx.dll')">D:\Gale\super-battle-golf\profiles\$(ModProfile)\BepInEx</BepInExDir>
+    <BepInExDir Condition="'$(BepInExDir)' == '' And Exists('$(APPDATA)\com.kesomannen.gale\super-battle-golf\profiles\$(ModProfile)\BepInEx\core\BepInEx.dll')">$(APPDATA)\com.kesomannen.gale\super-battle-golf\profiles\$(ModProfile)\BepInEx</BepInExDir>
+    <BepInExDir Condition="'$(BepInExDir)' == '' And Exists('$(APPDATA)\Thunderstore Mod Manager\DataFolder\SuperBattleGolf\profiles\$(ModProfile)\BepInEx\core\BepInEx.dll')">$(APPDATA)\Thunderstore Mod Manager\DataFolder\SuperBattleGolf\profiles\$(ModProfile)\BepInEx</BepInExDir>
+    <BepInExDir Condition="'$(BepInExDir)' == '' And Exists('$(APPDATA)\r2modmanPlus-local\SuperBattleGolf\profiles\$(ModProfile)\BepInEx\core\BepInEx.dll')">$(APPDATA)\r2modmanPlus-local\SuperBattleGolf\profiles\$(ModProfile)\BepInEx</BepInExDir>
+    <BepInExDir Condition="'$(BepInExDir)' == ''">$(GameDir)\BepInEx</BepInExDir>
+
+    <ThunderstoreAuthor Condition="'$(ThunderstoreAuthor)' == ''">Hallow</ThunderstoreAuthor>
+    <ThunderstoreWebsite Condition="'$(ThunderstoreWebsite)' == ''"></ThunderstoreWebsite>
+    <ThunderstoreDeps Condition="'$(ThunderstoreDeps)' == ''">BepInEx-BepInExPack-5.4.2304</ThunderstoreDeps>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="$(BepInExDir)\core\BepInEx.dll" Private="false" />
+    <Reference Include="$(BepInExDir)\core\0Harmony.dll" Private="false" />
+
+    <Reference Include="$(ManagedDir)\GameAssembly.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\SharedAssembly.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\Mirror.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\UniTask.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\Newtonsoft.Json.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\Unity.Addressables.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\Unity.ResourceManager.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\Unity.Localization.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\Unity.TextMeshPro.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\UnityEngine.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\UnityEngine.AnimationModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\UnityEngine.AssetBundleModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\UnityEngine.ParticleSystemModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\UnityEngine.PhysicsModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\UnityEngine.UI.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\UnityEngine.UIModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\UnityEngine.IMGUIModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\UnityEngine.ImageConversionModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\UnityEngine.TextRenderingModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\UnityEngine.SharedInternalsModule.dll" Private="false" />
+  </ItemGroup>
+
+  <Target Name="CheckBepInEx" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(BepInExDir)\core\BepInEx.dll')"
+           Text="BepInEx 5 not found (checked the game folder, D:\Gale, Gale/Thunderstore/r2modman AppData profiles '$(ModProfile)'). Pass -p:BepInExDir=&quot;...\BepInEx&quot; or -p:ModProfile=Name." />
+    <Error Condition="!Exists('$(ManagedDir)\GameAssembly.dll')"
+           Text="Game assemblies not found in '$(ManagedDir)'. Pass -p:GameDir=..." />
+  </Target>
+
+  <Target Name="CopyToPlugins" AfterTargets="Build" Condition="Exists('$(BepInExDir)\plugins')">
+    <MakeDir Directories="$(BepInExDir)\plugins\SBGCosmetics" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(BepInExDir)\plugins\SBGCosmetics" />
+    <Message Importance="high" Text="Installed to $(BepInExDir)\plugins\SBGCosmetics" />
+  </Target>
+
+  <Target Name="ThunderstorePackage" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+    <PropertyGroup>
+      <TsStage>$(BaseIntermediateOutputPath)thunderstore\</TsStage>
+      <TsOut>$(MSBuildProjectDirectory)\bin\Thunderstore\</TsOut>
+      <TsZip>$(TsOut)$(ThunderstoreAuthor)-SBGCosmetics-$(Version).zip</TsZip>
+      <TsDepsJson>&quot;$(ThunderstoreDeps.Replace(' ', '').Replace(',', '&quot;,&quot;'))&quot;</TsDepsJson>
+      <TsDepsJson Condition="'$(ThunderstoreDeps)' == ''"></TsDepsJson>
+    </PropertyGroup>
+    <RemoveDir Directories="$(TsStage)" />
+    <MakeDir Directories="$(TsStage)plugins\SBGCosmetics;$(TsOut)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(TsStage)plugins\SBGCosmetics" />
+    <Copy SourceFiles="Thunderstore\README.md;Thunderstore\CHANGELOG.md;Thunderstore\icon.png" DestinationFolder="$(TsStage)" />
+    <WriteLinesToFile File="$(TsStage)manifest.json" Overwrite="true"
+      Lines="{;  &quot;name&quot;: &quot;SBGCosmetics&quot;,;  &quot;version_number&quot;: &quot;$(Version)&quot;,;  &quot;website_url&quot;: &quot;$(ThunderstoreWebsite)&quot;,;  &quot;description&quot;: &quot;Custom cosmetics for Super Battle Golf through the game's own cosmetic menu, plus full-body Humanoid costumes.&quot;,;  &quot;dependencies&quot;: [$(TsDepsJson)];}" />
+    <Delete Files="$(TsZip)" />
+    <ZipDirectory SourceDirectory="$(TsStage)" DestinationFile="$(TsZip)" />
+    <Message Importance="high" Text="Thunderstore package: $(TsZip)" />
+  </Target>
+
+</Project>
