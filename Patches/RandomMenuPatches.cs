@@ -108,6 +108,7 @@ namespace SBGCosmetics.Patches
             if (b.select != null)
             {
                 if (b.select.image != null && menu.defaultButtonBackground != null) b.select.image.sprite = menu.defaultButtonBackground;
+                b.select.transition = Selectable.Transition.None; // the highlight object shows the state, per tab
                 b.select.onClick = new Button.ButtonClickedEvent(); // drop anything the template carries
                 b.select.onClick.AddListener(() => OnRandomTile(mode));
                 try
@@ -211,8 +212,15 @@ namespace SBGCosmetics.Patches
             if (_dotFav != null) _dotFav.transform.localScale = Vector3.one * (skin == RandomMode.Favorites ? 1.25f : 1f);
         }
 
+        /// <summary>Unity keeps a clicked button "selected" (tinted); our tiles are shared by every tab, so let go of it.</summary>
+        private static void Deselect()
+        {
+            try { UnityEngine.EventSystems.EventSystem.current?.SetSelectedGameObject(null); } catch { }
+        }
+
         private static void OnRandomTile(RandomMode mode)
         {
+            Deselect();
             var menu = _menu;
             if (menu == null) return;
             var slot = CurrentSlot(menu);
@@ -306,6 +314,7 @@ namespace SBGCosmetics.Patches
 
         private static void OnRandomSkin(RandomMode mode)
         {
+            Deselect();
             var menu = _menu;
             if (menu == null) return;
             var team = MenuTeam(menu); int loadout = MenuLoadout(menu);
@@ -372,6 +381,15 @@ namespace SBGCosmetics.Patches
         {
             try { RandomMenu.AfterSkinDots(__instance); }
             catch (Exception e) { Plugin.Log.LogError("Random skin dots: " + e); }
+        }
+    }
+
+    [HarmonyPatch(typeof(PlayerCustomizationMenu), "SetCategory", typeof(int), typeof(bool))]
+    internal static class RandomMenuCategoryPatch
+    {
+        private static void Postfix(PlayerCustomizationMenu __instance)
+        {
+            try { RandomMenu.RefreshTiles(__instance); } catch { }
         }
     }
 
