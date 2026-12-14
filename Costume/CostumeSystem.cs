@@ -26,6 +26,7 @@ namespace SBGCosmetics.Costume
         private static bool _hooked;
 
         private struct SBGCostumeRestore { }
+        private struct SBGCostumeRestoreEarly { }
         private struct SBGCostumeDrive { }
 
         public static void Install()
@@ -38,6 +39,10 @@ namespace SBGCosmetics.Costume
                     new PlayerLoopSystem { type = typeof(SBGCostumeDrive), updateDelegate = DriveAll });
                 bool b = Insert(ref loop, typeof(PL.Update), typeof(PL.Update.ScriptRunBehaviourUpdate), after: false,
                     new PlayerLoopSystem { type = typeof(SBGCostumeRestore), updateDelegate = RestoreAll });
+                // also at the start of the frame, before physics (FixedUpdate): weapons like the freeze gun aim and fire
+                // from the held item there, and must see it in the golfer's hand, not the costume's
+                Insert(ref loop, typeof(PL.EarlyUpdate), null, after: false,
+                    new PlayerLoopSystem { type = typeof(SBGCostumeRestoreEarly), updateDelegate = RestoreAll });
                 PlayerLoop.SetPlayerLoop(loop);
                 _hooked = a;
                 if (!a || !b) Plugin.Log.LogWarning("Costume player-loop hooks partially failed; costumes may lag a frame.");
@@ -56,7 +61,8 @@ namespace SBGCosmetics.Costume
                 if (root.subSystemList[i].type != phase) continue;
                 var list = root.subSystemList[i].subSystemList?.ToList() ?? new List<PlayerLoopSystem>();
                 if (list.Any(s => s.type == sys.type)) return true;
-                int idx = list.FindIndex(s => s.type == anchor);
+                int idx = anchor == null ? -1 : list.FindIndex(s => s.type == anchor);
+                if (anchor == null) { list.Insert(0, sys); root.subSystemList[i].subSystemList = list.ToArray(); return true; }
                 if (idx < 0) list.Add(sys);
                 else list.Insert(after ? idx + 1 : idx, sys);
                 root.subSystemList[i].subSystemList = list.ToArray();
